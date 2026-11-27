@@ -40,14 +40,6 @@ in
         vimAlias = true;
       };
 
-      programs.zed-editor = {
-        enable = true;
-        extensions = [
-          "nix"
-          "toml"
-        ];
-      };
-
       home.packages = with pkgs; [
         # runtimes
         nodejs_22

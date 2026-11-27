@@ -27,7 +27,7 @@ in
         ];
       };
 
-      # Secrets / keyring (VS Code, Chrome, Zed, git-credential-libsecret…)
+      # Secrets / keyring (Helium, gh, git-credential-libsecret…)
       services.gnome.gnome-keyring.enable = true;
       security.pam.services.greetd.enableGnomeKeyring = true;
       programs.seahorse.enable = true;
