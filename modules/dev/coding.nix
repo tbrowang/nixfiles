@@ -48,8 +48,6 @@ in
         ];
       };
 
-      programs.vscode.enable = true;
-
       home.packages = with pkgs; [
         # runtimes
         nodejs_22

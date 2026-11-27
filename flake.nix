@@ -33,6 +33,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Helium browser (ungoogled-chromium based, no ads/telemetry).
+    helium = {
+      url = "github:amaanq/helium-flake";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # `nix-locate` / `,` (comma) to run anything without installing it.
     nix-index-database = {
       url = "github:nix-community/nix-index-database";

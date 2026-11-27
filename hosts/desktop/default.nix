@@ -31,6 +31,7 @@ let
     "terminal"
     "coding"
     "ai"
+    "dshfiles"
   ];
 
   halves = ns: lib.concatMap (name: lib.optional (ns ? ${name}) ns.${name}) features;

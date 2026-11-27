@@ -1,7 +1,7 @@
 # nixfiles
 
 NixOS config for my desktop workstation (`desktop`): NVIDIA, niri + Noctalia, Stylix
-theme, dev tooling, AI agents, media apps, Tailscale/SSH.
+theme, dev tooling, AI agents (Claude Code, Codex, DSH), Helium, media apps, Tailscale/SSH.
 
 Layout follows the *dendritic* pattern (same as
 [neolectron/nixfiles](https://github.com/neolectron/nixfiles) and
@@ -18,7 +18,7 @@ modules/flake/options.nix                  shared options (username, ssh keys), 
 modules/system/   base, nix, locale, nvidia, sound, remote-access
 modules/desktop/  niri, noctalia, theme (stylix)
 modules/apps/     browser, media
-modules/dev/      shell, git, terminal, coding, ai
+modules/dev/      shell, git, terminal, coding, ai, dshfiles
 ```
 
 Adding a feature: create `modules/<area>/<name>.nix` defining
@@ -53,6 +53,11 @@ to `features` in `hosts/desktop/default.nix`.
    gh auth login
    ```
    Set your email in `modules/dev/git.nix`.
+6. DSH: `dshfiles-setup` (clones `astahmer/dshfiles` to `~/dev/dshfiles`, installs the
+   pinned Node with fnm, runs `pnpm install:all` and writes `~/.local/bin/dsh`), then
+   `systemctl --user start dsh` → http://127.0.0.1:3080. It starts at every login after that.
+   To keep your accounts and history, copy `~/.dsh` from the Mac first
+   (`rsync -a ~/.dsh/ tbrowang@desktop:.dsh/`).
 
 ## Everyday use
 

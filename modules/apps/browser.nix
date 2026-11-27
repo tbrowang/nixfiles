@@ -1,24 +1,25 @@
+{ inputs, ... }:
 {
   flake.modules.homeManager.browser =
     { pkgs, ... }:
+    let
+      helium = inputs.helium.packages.${pkgs.stdenv.hostPlatform.system}.default;
+      desktop = "helium.desktop";
+    in
     {
-      programs.chromium = {
-        enable = true;
-        package = pkgs.google-chrome;
-        commandLineArgs = [
-          "--ozone-platform-hint=auto"
-          "--enable-features=WaylandWindowDecorations"
-        ];
-      };
+      home.packages = [ helium ];
+
+      home.sessionVariables.BROWSER = "helium";
 
       xdg.mimeApps = {
         enable = true;
         defaultApplications = {
-          "text/html" = "google-chrome.desktop";
-          "x-scheme-handler/http" = "google-chrome.desktop";
-          "x-scheme-handler/https" = "google-chrome.desktop";
-          "x-scheme-handler/about" = "google-chrome.desktop";
-          "x-scheme-handler/unknown" = "google-chrome.desktop";
+          "text/html" = desktop;
+          "application/pdf" = desktop;
+          "x-scheme-handler/http" = desktop;
+          "x-scheme-handler/https" = desktop;
+          "x-scheme-handler/about" = desktop;
+          "x-scheme-handler/unknown" = desktop;
         };
       };
     };
