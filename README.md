@@ -17,8 +17,9 @@ hosts/desktop/_hardware-configuration.nix  generated on the PC (placeholder unti
 modules/flake/options.nix                  shared options (username, ssh keys), formatter
 modules/system/   base, nix, locale, nvidia, sound, remote-access
 modules/desktop/  niri, noctalia, theme (stylix)
-modules/apps/     browser, media, 1password
-modules/dev/      shell, git, terminal, coding, ai, dshfiles
+modules/apps/     browser, media, 1password, sunshine
+modules/dev/      shell, git, terminal, coding, neovim, ai, dshfiles
+assets/nvim/      Neovim config (linked live to ~/.config/nvim)
 ```
 
 Adding a feature: create `modules/<area>/<name>.nix` defining
@@ -55,6 +56,8 @@ to `features` in `hosts/desktop/default.nix`.
    Set your email in `modules/dev/git.nix`.
    1Password: sign in, then Settings → Developer → enable **Use the SSH agent** and
    **Integrate with 1Password CLI**. Install the 1Password extension in Helium.
+   Sunshine: open https://localhost:47990, create the admin login, then in Moonlight
+   (Mac / iPhone) add `desktop` and enter its PIN on that page.
 6. DSH: `dshfiles-setup` (clones `astahmer/dshfiles` to `~/dev/dshfiles`, installs the
    pinned Node with fnm, runs `pnpm install:all` and writes `~/.local/bin/dsh`), then
    `systemctl --user start dsh` → http://127.0.0.1:3080. It starts at every login after that.

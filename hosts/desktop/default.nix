@@ -25,12 +25,14 @@ let
     "browser"
     "media"
     "1password"
+    "sunshine"
 
     # Development
     "shell"
     "git"
     "terminal"
     "coding"
+    "neovim"
     "ai"
     "dshfiles"
   ];

@@ -12,7 +12,15 @@ in
     };
     users.users.${username}.extraGroups = [ "docker" ];
 
-    # Docker containers using the GPU: `docker run --device nvidia.com/gpu=all …`
+    # Rootless containers next to Docker (`podman`, `podman-compose`).
+    # dockerCompat stays off so `docker` keeps meaning Docker.
+    virtualisation.podman = {
+      enable = true;
+      defaultNetwork.settings.dns_enabled = true;
+      autoPrune.enable = true;
+    };
+
+    # GPU in containers: `docker run --device nvidia.com/gpu=all …` (same flag for podman)
     hardware.nvidia-container-toolkit.enable = true;
 
     # Allow lots of file watchers (Vite, Next, IDEs).
@@ -31,13 +39,6 @@ in
       programs.mise = {
         enable = true; # per-project node/python/… versions
         enableZshIntegration = true;
-      };
-
-      programs.neovim = {
-        enable = true;
-        defaultEditor = true;
-        viAlias = true;
-        vimAlias = true;
       };
 
       home.packages = with pkgs; [
@@ -59,6 +60,7 @@ in
 
         # containers
         docker-compose
+        podman-compose
         lazydocker
 
         # misc
