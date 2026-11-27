@@ -39,6 +39,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Mac → PC: client for macOS High-Performance Screen Sharing (as in Christopher2K/nix-config).
+    pippin = {
+      url = "github:jonesy827/pippin";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # `nix-locate` / `,` (comma) to run anything without installing it.
     nix-index-database = {
       url = "github:nix-community/nix-index-database";

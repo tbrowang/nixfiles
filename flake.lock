@@ -384,6 +384,26 @@
         "type": "github"
       }
     },
+    "pippin": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795408775,
+        "narHash": "sha256-h3ga0tdQyABujfZT7vHjQ4vzZPJJ90ydQH+Bz8AJ0PQ=",
+        "owner": "jonesy827",
+        "repo": "pippin",
+        "rev": "5f3cc89968287342b2ca329aef298e2a88da9abf",
+        "type": "github"
+      },
+      "original": {
+        "owner": "jonesy827",
+        "repo": "pippin",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "flake-parts": "flake-parts",
@@ -394,6 +414,7 @@
         "nix-index-database": "nix-index-database",
         "nixpkgs": "nixpkgs",
         "noctalia": "noctalia",
+        "pippin": "pippin",
         "stylix": "stylix"
       }
     },

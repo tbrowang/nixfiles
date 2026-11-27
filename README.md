@@ -104,12 +104,12 @@ Run `niri msg outputs` and add an `outputs."<name>"` block in `modules/desktop/n
 
 ## Mac screen on the PC
 
-Clients on the PC: Moonlight, Remmina, Parsec (`modules/apps/remote-desktop.nix`).
+Clients on the PC: pippin, Moonlight, Parsec (`modules/apps/remote-desktop.nix`).
 
-- **Moonlight** (best): install Sunshine on the Mac
-  (`brew tap LizardByte/homebrew && brew install sunshine`), run `sunshine`, give it
-  Screen Recording + Accessibility permissions, open https://localhost:47990 on the Mac,
-  then add the Mac in Moonlight on the PC by its Tailscale name.
-- **Remmina** (nothing to install): on the Mac, System Settings → General → Sharing →
-  Screen Sharing; in Remmina connect with VNC to `<mac-tailscale-name>`.
+- **pippin** (recommended, nothing to install on the Mac): on the Mac enable System
+  Settings → General → Sharing → **Screen Sharing**, then on the PC
+  `pippin <mac-tailscale-name> -u <mac-user>` (or open it from the launcher). It
+  offers to save the password in the keyring. `--swap-ctrl-cmd` maps Ctrl to ⌘.
+- **Moonlight**: install Sunshine on the Mac
+  (`brew tap LizardByte/homebrew && brew install sunshine`), then add the Mac in Moonlight.
 - **Parsec**: host from the Parsec app on the Mac, connect from Parsec on the PC.
