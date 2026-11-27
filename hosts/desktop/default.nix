@@ -26,6 +26,7 @@ let
     "media"
     "1password"
     "sunshine"
+    "remote-desktop"
 
     # Development
     "shell"

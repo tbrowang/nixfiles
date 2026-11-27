@@ -17,7 +17,7 @@ hosts/desktop/_hardware-configuration.nix  generated on the PC (placeholder unti
 modules/flake/options.nix                  shared options (username, ssh keys), formatter
 modules/system/   base, nix, locale, nvidia, sound, remote-access
 modules/desktop/  niri, noctalia, theme (stylix)
-modules/apps/     browser, media, 1password, sunshine
+modules/apps/     browser, media, 1password, sunshine, remote-desktop
 modules/dev/      shell, git, terminal, coding, neovim, ai, dshfiles
 assets/nvim/      Neovim config (linked live to ~/.config/nvim)
 ```
@@ -101,3 +101,15 @@ Rollback: pick an older generation in the boot menu, or `sudo nixos-rebuild swit
 
 Run `niri msg outputs` and add an `outputs."<name>"` block in `modules/desktop/niri.nix`
 (an example is in the comment there) for resolution, refresh rate and scale.
+
+## Mac screen on the PC
+
+Clients on the PC: Moonlight, Remmina, Parsec (`modules/apps/remote-desktop.nix`).
+
+- **Moonlight** (best): install Sunshine on the Mac
+  (`brew tap LizardByte/homebrew && brew install sunshine`), run `sunshine`, give it
+  Screen Recording + Accessibility permissions, open https://localhost:47990 on the Mac,
+  then add the Mac in Moonlight on the PC by its Tailscale name.
+- **Remmina** (nothing to install): on the Mac, System Settings → General → Sharing →
+  Screen Sharing; in Remmina connect with VNC to `<mac-tailscale-name>`.
+- **Parsec**: host from the Parsec app on the Mac, connect from Parsec on the PC.
