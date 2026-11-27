@@ -24,6 +24,7 @@ let
     # Apps
     "browser"
     "media"
+    "1password"
 
     # Development
     "shell"
