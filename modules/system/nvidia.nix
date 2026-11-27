@@ -21,6 +21,14 @@
       };
 
       boot.kernelParams = [ "nvidia-drm.fbdev=1" ];
+      # Early KMS: the driver loads in initrd, so the boot splash and the
+      # login screen come up at native resolution.
+      boot.initrd.kernelModules = [
+        "nvidia"
+        "nvidia_modeset"
+        "nvidia_uvm"
+        "nvidia_drm"
+      ];
 
       environment.sessionVariables = {
         LIBVA_DRIVER_NAME = "nvidia";

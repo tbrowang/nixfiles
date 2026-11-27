@@ -31,6 +31,8 @@
 
           shell = {
             setup_wizard_enabled = false;
+            # Password dialog for polkit (nixfiles-rebuild, 1Password, mounts…).
+            polkit_agent = true;
             avatar_path = "${config.home.homeDirectory}/.face";
           };
 

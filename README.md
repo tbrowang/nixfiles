@@ -15,11 +15,14 @@ flake.nix
 hosts/desktop/default.nix                  feature list + user for this machine
 hosts/desktop/_hardware-configuration.nix  generated on the PC (placeholder until then)
 modules/flake/options.nix                  shared options (username, ssh keys), formatter
-modules/system/   base, nix, locale, nvidia, sound, remote-access
-modules/desktop/  niri, noctalia, theme (stylix)
+modules/system/   base, nix, locale, nvidia, sound, remote-access, rebuild-authorization, splash
+modules/desktop/  niri, noctalia, vicinae, theme (stylix)
 modules/apps/     browser, media, 1password, sunshine, remote-desktop
-modules/dev/      shell, git, terminal, coding, neovim, ai, dshfiles
+modules/dev/      shell, git, terminal, coding, neovim, ai, agents, dshfiles
 assets/nvim/      Neovim config (linked live to ~/.config/nvim)
+assets/agents/    global agent instructions (linked to ~/.claude/CLAUDE.md, ~/.codex/AGENTS.md)
+.github/workflows check.yml: builds the system on every push; update.yml: weekly flake.lock PR
+AGENTS.md         rules for agents editing this repo
 ```
 
 Adding a feature: create `modules/<area>/<name>.nix` defining
@@ -63,24 +66,27 @@ to `features` in `hosts/desktop/default.nix`.
    `systemctl --user start dsh` → http://127.0.0.1:3080. It starts at every login after that.
    To keep your accounts and history, copy `~/.dsh` from the Mac first
    (`rsync -a ~/.dsh/ tbrowang@desktop:.dsh/`).
+7. Agent skills (not in the repo, see `modules/dev/agents.nix`), from the Mac:
+   `rsync -a ~/.agents/ desktop:.agents/ && rsync -a ~/.codex/skills/ desktop:.codex/skills/`
 
 ## Everyday use
 
 | Command | What it does |
 |---|---|
 | `rebuild` (`nh os switch`) | apply changes |
+| `nixfiles-rebuild build\|dry-activate\|switch\|boot` | same, without sudo: a password dialog approves each apply (what agents use) |
 | `update` (`nh os switch --update`) | update flake inputs + apply |
 | `nix fmt` | format |
 | `nix flake check` | evaluate everything |
 
-Rollback: pick an older generation in the boot menu, or `sudo nixos-rebuild switch --rollback`.
+Rollback: hold Space while the PC boots to show the boot menu and pick an older generation, or `sudo nixos-rebuild switch --rollback`.
 
 ## Keybinds (Mod = Super)
 
 | Keys | Action |
 |---|---|
 | `Mod+Return` | Ghostty |
-| `Mod+Space` | launcher |
+| `Mod+Space` | launcher (Vicinae) |
 | `Mod+V` | clipboard history |
 | `Mod+N` | control center |
 | `Mod+Escape` | power menu |
@@ -113,3 +119,11 @@ Clients on the PC: pippin, Moonlight, Parsec (`modules/apps/remote-desktop.nix`)
 - **Moonlight**: install Sunshine on the Mac
   (`brew tap LizardByte/homebrew && brew install sunshine`), then add the Mac in Moonlight.
 - **Parsec**: host from the Parsec app on the Mac, connect from Parsec on the PC.
+
+## CI
+
+Push to GitHub and the `Check` workflow builds the full system on Linux, which the
+Mac can't do. `Update flake inputs` runs every Monday: it updates `flake.lock`,
+builds, and opens a PR with the version diff only if the build passes. Enable
+Settings → Actions → General → "Allow GitHub Actions to create and approve pull
+requests" for it.

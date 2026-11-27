@@ -136,14 +136,13 @@ in
         binds = {
           # Apps
           "Mod+Return".action.spawn = terminal;
-          "Mod+Space" =
-            noctalia [
-              "panel-toggle"
-              "launcher"
-            ]
-            // {
-              repeat = false;
-            };
+          "Mod+Space" = {
+            repeat = false;
+            action.spawn = [
+              "vicinae"
+              "toggle"
+            ];
+          };
           "Mod+V" = noctalia [
             "panel-toggle"
             "clipboard"

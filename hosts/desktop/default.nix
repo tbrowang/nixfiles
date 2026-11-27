@@ -15,10 +15,13 @@ let
     "nvidia"
     "sound"
     "remote-access"
+    "rebuild-authorization"
+    "splash"
 
     # Desktop
     "niri"
     "noctalia"
+    "vicinae"
     "theme"
 
     # Apps
@@ -35,6 +38,7 @@ let
     "coding"
     "neovim"
     "ai"
+    "agents"
     "dshfiles"
   ];
 
