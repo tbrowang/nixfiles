@@ -1,0 +1,65 @@
+{
+  flake.modules.nixos.nvidia =
+    { config, pkgs, ... }:
+    {
+      hardware.graphics = {
+        enable = true;
+        enable32Bit = true;
+      };
+
+      services.xserver.videoDrivers = [ "nvidia" ];
+
+      hardware.nvidia = {
+        modesetting.enable = true; # required for Wayland
+        # Open kernel module: RTX 20xx / GTX 16xx and newer.
+        # Set to false for GTX 10xx and older cards.
+        open = true;
+        nvidiaSettings = true;
+        # Saves VRAM to system memory on suspend so apps survive resume.
+        powerManagement.enable = true;
+        package = config.boot.kernelPackages.nvidiaPackages.stable;
+      };
+
+      boot.kernelParams = [ "nvidia-drm.fbdev=1" ];
+
+      environment.sessionVariables = {
+        LIBVA_DRIVER_NAME = "nvidia";
+        GBM_BACKEND = "nvidia-drm";
+        __GLX_VENDOR_LIBRARY_NAME = "nvidia";
+        NVD_BACKEND = "direct";
+      };
+
+      # niri on NVIDIA: without this the driver keeps a huge heap and niri can
+      # eat several GB of VRAM. See niri wiki "Nvidia".
+      environment.etc."nvidia/nvidia-application-profiles-rc.d/50-limit-free-buffer-pool-in-wayland-compositors.json".text =
+        builtins.toJSON {
+          rules = [
+            {
+              pattern = {
+                feature = "procname";
+                matches = "niri";
+              };
+              profile = "Limit Free Buffer Pool On Wayland Compositors";
+            }
+          ];
+          profiles = [
+            {
+              name = "Limit Free Buffer Pool On Wayland Compositors";
+              settings = [
+                {
+                  key = "GLVidHeapReuseRatio";
+                  value = 0;
+                }
+              ];
+            }
+          ];
+        };
+
+      environment.systemPackages = with pkgs; [
+        nvtopPackages.nvidia
+        libva-utils
+        vulkan-tools
+        pciutils
+      ];
+    };
+}
