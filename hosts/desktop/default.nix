@@ -66,7 +66,7 @@ in
           nixpkgs.hostPlatform = "x86_64-linux";
 
           # Version you first installed; never bump it, it is not an upgrade switch.
-          system.stateVersion = "26.05";
+          system.stateVersion = "26.11";
 
           home-manager = {
             useGlobalPkgs = true;
@@ -76,7 +76,7 @@ in
               imports = halves hm;
               home.username = username;
               home.homeDirectory = "/home/${username}";
-              home.stateVersion = "26.05";
+              home.stateVersion = "26.11";
             };
           };
         }
