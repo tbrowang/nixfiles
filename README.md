@@ -31,27 +31,58 @@ to `features` in `hosts/desktop/default.nix`.
 
 ## Install on the PC
 
-1. Boot the [NixOS graphical ISO](https://nixos.org/download/) and install with the
-   installer (UEFI, any user — it gets replaced). Reboot into the new system.
-2. Clone this repo and plug in the real hardware config:
+Whole dedicated disk, installed straight from this flake with the **minimal ISO**
+(`latest-nixos-minimal-x86_64-linux.iso`), so the first boot is already niri.
+GTX 10xx or older card: set `hardware.nvidia.open = false` in `modules/system/nvidia.nix` first.
+
+1. In the BIOS: UEFI boot, Secure Boot off. Boot the USB stick.
+2. On the PC, get network and allow SSH in, so the rest can be pasted from the Mac:
    ```sh
-   nix-shell -p git
-   git clone https://github.com/<you>/nixfiles ~/nixfiles
-   cd ~/nixfiles
-   nixos-generate-config --show-hardware-config > hosts/desktop/_hardware-configuration.nix
-   git add -A
+   nmcli device wifi connect "<ssid>" password "<pw>"   # skip on Ethernet
+   passwd                                                # temporary password for user `nixos`
+   ip -4 addr                                            # note the IP
    ```
-3. Check `hosts/desktop/default.nix`: `system.stateVersion` should match the
-   version in `/etc/nixos/configuration.nix` from the installer.
-   GTX 10xx or older card: set `hardware.nvidia.open = false` in `modules/system/nvidia.nix`.
-4. Switch (first time, flakes are not enabled yet):
+3. From the Mac: copy the repo, then log in.
    ```sh
-   sudo nixos-rebuild switch --flake .#desktop \
+   scp -r ~/dev/nixfiles nixos@<ip>:
+   ssh nixos@<ip>
+   sudo -i
+   ```
+4. Find the **new** disk. Check size and model; every other disk must stay untouched.
+   ```sh
+   lsblk -o NAME,SIZE,MODEL,FSTYPE
+   DISK=/dev/nvme1n1     # ← the new disk
+   P=p                   # partition suffix: "p" for nvme (nvme1n1p1), "" for sda (sda1)
+   ```
+5. Partition (1 GiB EFI + the rest ext4; no swap partition, zram is used), format, mount.
+   This erases `$DISK`.
+   ```sh
+   parted -s "$DISK" -- mklabel gpt \
+     mkpart ESP fat32 1MiB 1GiB set 1 esp on \
+     mkpart root ext4 1GiB 100%
+   mkfs.fat -F 32 -n boot "${DISK}${P}1"
+   mkfs.ext4 -L nixos "${DISK}${P}2"
+   mount /dev/disk/by-label/nixos /mnt
+   mount --mkdir -o umask=077 /dev/disk/by-label/boot /mnt/boot
+   ```
+6. Put the repo where the config expects it (`~/nixfiles`) and generate the hardware file:
+   ```sh
+   mkdir -p /mnt/home/tbrowang
+   mv /home/nixos/nixfiles /mnt/home/tbrowang/nixfiles
+   cd /mnt/home/tbrowang/nixfiles
+   nixos-generate-config --root /mnt --show-hardware-config > hosts/desktop/_hardware-configuration.nix
+   ```
+7. Install (downloads/builds everything, 20–60 min), set your password, hand the repo to your user:
+   ```sh
+   nixos-install --flake .#desktop --no-root-passwd \
      --option experimental-features 'nix-command flakes'
-   sudo passwd tbrowang   # if the installer user had another name
+   nixos-enter --root /mnt -c 'passwd tbrowang && chown -R tbrowang:users /home/tbrowang'
    reboot
    ```
-5. After login:
+   Remove the USB stick and make the new disk first in the BIOS boot order. You land on
+   the login screen; log in, then commit the hardware file:
+   `cd ~/nixfiles && git add -A && git commit -m "desktop: hardware config"`.
+8. After login:
    ```sh
    sudo tailscale up       # then `ssh tbrowang@desktop` from the Mac
    gh auth login
@@ -61,13 +92,13 @@ to `features` in `hosts/desktop/default.nix`.
    **Integrate with 1Password CLI**. Install the 1Password extension in Helium.
    Sunshine: open https://localhost:47990, create the admin login, then in Moonlight
    (Mac / iPhone) add `desktop` and enter its PIN on that page.
-6. DSH: `dshfiles-setup` (clones `astahmer/dshfiles` to `~/dev/dshfiles`, installs the
+9. DSH: `dshfiles-setup` (clones `astahmer/dshfiles` to `~/dev/dshfiles`, installs the
    pinned Node with fnm, runs `pnpm install:all` and writes `~/.local/bin/dsh`), then
    `systemctl --user start dsh` → http://127.0.0.1:3080. It starts at every login after that.
    To keep your accounts and history, copy `~/.dsh` from the Mac first
    (`rsync -a ~/.dsh/ tbrowang@desktop:.dsh/`).
-7. Agent skills (not in the repo, see `modules/dev/agents.nix`), from the Mac:
-   `rsync -a ~/.agents/ desktop:.agents/ && rsync -a ~/.codex/skills/ desktop:.codex/skills/`
+10. Agent skills (not in the repo, see `modules/dev/agents.nix`), from the Mac:
+    `rsync -a ~/.agents/ desktop:.agents/ && rsync -a ~/.codex/skills/ desktop:.codex/skills/`
 
 ## Everyday use
 
