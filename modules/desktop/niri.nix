@@ -43,6 +43,16 @@ in
           user = "greeter";
         };
       };
+      # Keep boot messages from printing over tuigreet (NixOS wiki, greetd).
+      systemd.services.greetd.serviceConfig = {
+        Type = "idle";
+        StandardInput = "tty";
+        StandardOutput = "tty";
+        StandardError = "journal";
+        TTYReset = true;
+        TTYVHangup = true;
+        TTYVTDisallocate = true;
+      };
 
       environment.systemPackages = with pkgs; [
         xwayland-satellite # X11 apps (Steam, some Electron apps)

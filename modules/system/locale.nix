@@ -1,6 +1,9 @@
 {
   flake.modules.nixos.locale = {
     time.timeZone = "Europe/Paris";
+    # Windows on the other disk keeps the hardware clock in local time;
+    # without this, the clock is off by an hour after booting Windows.
+    time.hardwareClockInLocalTime = true;
 
     i18n.defaultLocale = "en_US.UTF-8";
     # 24h clock, metric units, A4 paper, Monday-first weeks.
