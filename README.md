@@ -35,11 +35,14 @@ Whole dedicated disk, installed straight from this flake with the **minimal ISO*
 (`latest-nixos-minimal-x86_64-linux.iso`), so the first boot is already niri.
 GTX 10xx or older card: set `hardware.nvidia.open = false` in `modules/system/nvidia.nix` first.
 
-1. In the BIOS: UEFI boot, Secure Boot off. Boot the USB stick.
+1. In the BIOS: UEFI boot, Secure Boot off. Boot the USB stick. If it hangs at
+   "Starting Show Plymouth Boot Screen" (NVIDIA), press `e` on the boot entry and add
+   `nomodeset`. The graphical ISO works too: close its installer window, open Console.
 2. On the PC, get network and allow SSH in, so the rest can be pasted from the Mac:
    ```sh
    nmcli device wifi connect "<ssid>" password "<pw>"   # skip on Ethernet
    passwd                                                # temporary password for user `nixos`
+   sudo systemctl start sshd                             # the ISO doesn't start SSH on its own
    ip -4 addr                                            # note the IP
    ```
 3. From the Mac: copy the repo, then log in.
