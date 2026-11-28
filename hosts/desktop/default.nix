@@ -99,6 +99,13 @@ in
             specialisation.safe.configuration = {
               services.greetd.enable = lib.mkForce false;
             };
+            # Boot-menu entry "nogpu": no NVIDIA/nouveau driver at all (basic EFI
+            # framebuffer only), to test whether the GPU causes the hard freezes.
+            specialisation.nogpu.configuration = {
+              services.greetd.enable = lib.mkForce false;
+              boot.initrd.kernelModules = lib.mkForce [ ];
+              boot.kernelParams = [ "module_blacklist=nvidia,nvidia_drm,nvidia_modeset,nvidia_uvm,nouveau" ];
+            };
             boot.loader.timeout = lib.mkForce 5;
 
             # Version you first installed; never bump it, it is not an upgrade switch.
