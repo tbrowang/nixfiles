@@ -91,12 +91,50 @@ in
           echo "Web GUI:       http://127.0.0.1:3080"
         '';
       };
+
+      # DSH as an app: its own Helium window (no tabs or address bar), in the
+      # launcher as "DSH". The Web GUI URL carries a session token that DSH
+      # writes to ~/.dsh/runtime/web-url, so read it at launch.
+      app = pkgs.writeShellApplication {
+        name = "dsh-app";
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.systemd
+          pkgs.libnotify
+        ];
+        text = ''
+          url_file="${home}/.dsh/runtime/web-url"
+          if ! systemctl --user is-active --quiet dsh; then
+            systemctl --user start dsh || true
+          fi
+          for _ in $(seq 60); do
+            [ -s "$url_file" ] && break
+            sleep 0.5
+          done
+          if [ ! -s "$url_file" ]; then
+            notify-send "DSH" "DSH isn't running. Run dshfiles-setup, or check: journalctl --user -u dsh"
+            exit 1
+          fi
+          exec helium --app="$(cat "$url_file")" --class=dsh "$@"
+        '';
+      };
     in
     {
       home.packages = [
         setup
+        app
         pkgs.fnm
       ];
+
+      xdg.desktopEntries.dsh = {
+        name = "DSH";
+        genericName = "DeepSeek Harness";
+        comment = "DSH Web GUI in its own window";
+        exec = "dsh-app";
+        icon = "utilities-terminal";
+        categories = [ "Development" ];
+        settings.StartupWMClass = "dsh";
+      };
 
       home.sessionPath = [ "${home}/.local/bin" ];
 
