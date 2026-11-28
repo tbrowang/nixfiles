@@ -131,17 +131,17 @@ in
                       refresh = 179.960;
                     };
                     position = {
-                      x = 0;
+                      x = 1440;
                       y = 0;
                     };
                     focus-at-startup = true;
                   };
-                  # Second screen (HDMI), vertical, to the right and vertically
-                  # centred: (1440 - 2560) / 2 = -560. Use 270 if it's upside down.
+                  # Second screen (HDMI), vertical, to the left and vertically
+                  # centred: (1440 - 2560) / 2 = -560.
                   "HDMI-A-1" = {
                     transform.rotation = 90;
                     position = {
-                      x = 2560;
+                      x = 0;
                       y = -560;
                     };
                   };
