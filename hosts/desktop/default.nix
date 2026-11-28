@@ -76,6 +76,17 @@ in
             "idle=nomwait"
           ];
 
+          # Debugging the first-boot freeze. Write logs to disk every second, so a
+          # hard power-off doesn't lose them (default: every 5 minutes). Remove once stable.
+          services.journald.settings.Journal.SyncIntervalSec = "1s";
+
+          # Boot-menu entry "safe": same system without niri/greetd, plain text
+          # login on tty1. SSH still works, so the desktop can be fixed remotely.
+          specialisation.safe.configuration = {
+            services.greetd.enable = lib.mkForce false;
+          };
+          boot.loader.timeout = lib.mkForce 5;
+
           # Version you first installed; never bump it, it is not an upgrade switch.
           system.stateVersion = "26.11";
 
