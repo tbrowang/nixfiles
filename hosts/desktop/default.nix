@@ -64,6 +64,18 @@ in
           networking.hostName = "desktop";
           nixpkgs.hostPlatform = "x86_64-linux";
 
+          # Installed from WSL on Windows, which can't write UEFI boot entries.
+          # systemd-boot also installs the fallback EFI/BOOT/BOOTX64.EFI, which the
+          # BIOS lists as "UEFI OS" on the NixOS disk.
+          boot.loader.efi.canTouchEfiVariables = lib.mkForce false;
+
+          # Ryzen 5800X rebooted on its own in the installer: keep the CPU out of
+          # deep idle states. Remove once the BIOS is updated and it stays stable.
+          boot.kernelParams = [
+            "processor.max_cstate=1"
+            "idle=nomwait"
+          ];
+
           # Version you first installed; never bump it, it is not an upgrade switch.
           system.stateVersion = "26.11";
 
