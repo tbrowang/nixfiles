@@ -33,7 +33,6 @@ to `features` in `hosts/desktop/default.nix`.
 
 Whole dedicated disk, installed straight from this flake with the **minimal ISO**
 (`latest-nixos-minimal-x86_64-linux.iso`), so the first boot is already niri.
-GTX 10xx or older card: set `hardware.nvidia.open = false` in `modules/system/nvidia.nix` first.
 
 1. In the BIOS: UEFI boot, Secure Boot off. Boot the USB stick. If it hangs at
    "Starting Show Plymouth Boot Screen" (NVIDIA), press `e` on the boot entry and add

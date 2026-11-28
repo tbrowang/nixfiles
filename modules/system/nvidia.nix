@@ -1,7 +1,17 @@
 {
   flake.modules.nixos.nvidia =
-    { config, pkgs, ... }:
     {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    {
+      # GTX 1070 (Pascal): NVIDIA dropped Pascal after the 580 driver branch, and the
+      # open kernel module never supported it. The legacy 580 driver lags behind new
+      # kernels, so use the LTS kernel instead of linuxPackages_latest.
+      boot.kernelPackages = lib.mkForce pkgs.linuxPackages;
+
       hardware.graphics = {
         enable = true;
         enable32Bit = true;
@@ -11,13 +21,12 @@
 
       hardware.nvidia = {
         modesetting.enable = true; # required for Wayland
-        # Open kernel module: RTX 20xx / GTX 16xx and newer.
-        # Set to false for GTX 10xx and older cards.
-        open = true;
+        # Open kernel module needs RTX 20xx / GTX 16xx or newer.
+        open = false;
         nvidiaSettings = true;
         # Saves VRAM to system memory on suspend so apps survive resume.
         powerManagement.enable = true;
-        package = config.boot.kernelPackages.nvidiaPackages.stable;
+        package = config.boot.kernelPackages.nvidiaPackages.legacy_580;
       };
 
       boot.kernelParams = [ "nvidia-drm.fbdev=1" ];
