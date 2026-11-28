@@ -120,6 +120,28 @@ in
                 home.username = username;
                 home.homeDirectory = "/home/${username}";
                 home.stateVersion = "26.11";
+
+                # Monitors (`niri msg outputs`). Connector names follow the GPU port.
+                programs.niri.settings.outputs = {
+                  # Main: ASUS ROG XG27ACDNG, 1440p 180 Hz (DisplayPort).
+                  "DP-2" = {
+                    mode = {
+                      width = 2560;
+                      height = 1440;
+                      refresh = 179.960;
+                    };
+                    position = {
+                      x = 0;
+                      y = 0;
+                    };
+                    focus-at-startup = true;
+                  };
+                  # Second screen (HDMI), to the right.
+                  "HDMI-A-1".position = {
+                    x = 2560;
+                    y = 0;
+                  };
+                };
               };
             };
           }
