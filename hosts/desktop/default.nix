@@ -16,7 +16,6 @@ let
     "sound"
     "remote-access"
     "rebuild-authorization"
-    "splash"
 
     # Desktop
     "niri"
