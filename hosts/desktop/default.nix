@@ -74,6 +74,11 @@ in
           boot.kernelParams = [
             "processor.max_cstate=1"
             "idle=nomwait"
+            # Whole-PC freeze ~20-30 s after boot, desktop or not. Usual cause on
+            # budget NVMe drives (BIWIN NV7400): the drive's power-saving states
+            # (APST) and PCIe link power management. Remove once the cause is known.
+            "nvme_core.default_ps_max_latency_us=0"
+            "pcie_aspm=off"
           ];
 
           # Debugging the first-boot freeze. Write logs to disk every second, so a
