@@ -207,6 +207,9 @@ in
           # Monitors
           "Mod+Ctrl+Left".action.focus-monitor-left = [ ];
           "Mod+Ctrl+Right".action.focus-monitor-right = [ ];
+          # Send the focused window to the other screen in one press.
+          "Mod+Alt+Left".action.move-column-to-monitor-left = [ ];
+          "Mod+Alt+Right".action.move-column-to-monitor-right = [ ];
           "Mod+Ctrl+Shift+Left".action.move-workspace-to-monitor-left = [ ];
           "Mod+Ctrl+Shift+Right".action.move-workspace-to-monitor-right = [ ];
 
