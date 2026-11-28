@@ -115,7 +115,7 @@ in
             notify-send "DSH" "DSH isn't running. Run dshfiles-setup, or check: journalctl --user -u dsh"
             exit 1
           fi
-          exec helium --app="$(cat "$url_file")" --class=dsh "$@"
+          exec helium --app="$(cat "$url_file")" "$@"
         '';
       };
     in
@@ -133,7 +133,8 @@ in
         exec = "dsh-app";
         icon = "utilities-terminal";
         categories = [ "Development" ];
-        settings.StartupWMClass = "dsh";
+        # Wayland app ID Helium gives an --app window on localhost.
+        settings.StartupWMClass = "chrome-localhost__-Default";
       };
 
       home.sessionPath = [ "${home}/.local/bin" ];
