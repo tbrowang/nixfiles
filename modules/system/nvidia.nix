@@ -15,6 +15,8 @@
       hardware.graphics = {
         enable = true;
         enable32Bit = true;
+        # nvidia-vaapi-driver (VA-API on NVDEC) is added by the NixOS nvidia module;
+        # LIBVA_DRIVER_NAME below selects it. Pascal decodes H.264, HEVC, VP9, not AV1.
       };
 
       services.xserver.videoDrivers = [ "nvidia" ];

@@ -20,11 +20,20 @@
   flake.modules.homeManager.media =
     { pkgs, ... }:
     {
-      programs.mpv.enable = true;
+      # Discord: Equibop (Vesktop fork with Equicord plugins), as in Vincent-HD/.nixfiles.
+      # Wayland screen share works; hardware decode goes through VA-API (nvidia.nix).
+      programs.equibop.enable = true;
+
+      programs.mpv = {
+        enable = true;
+        config = {
+          hwdec = "auto-safe"; # NVDEC on the GTX 1070
+          vo = "gpu-next";
+        };
+      };
 
       home.packages = with pkgs; [
         spotify
-        vesktop # Discord with working Wayland screen share
         loupe # images
         nautilus # file manager
         file-roller
