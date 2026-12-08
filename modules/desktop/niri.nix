@@ -15,6 +15,10 @@ in
       programs.niri.enable = true;
       programs.niri.package = pkgs.niri;
 
+      # Noctalia shows the polkit dialog. niri-flake's KDE agent registers first
+      # and crashes on the Stylix Qt theme (missing QML module "kvantum").
+      systemd.user.services.niri-flake-polkit.enable = false;
+
       xdg.portal = {
         enable = true;
         extraPortals = [

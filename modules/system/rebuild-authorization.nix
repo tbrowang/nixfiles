@@ -94,6 +94,10 @@ in
         policy
         userCommand
       ];
-      security.polkit.enable = true;
+      security.polkit = {
+        enable = true;
+        # nixpkgs made the setuid wrapper opt-in; nixfiles-rebuild calls it.
+        enablePkexecWrapper = true;
+      };
     };
 }
