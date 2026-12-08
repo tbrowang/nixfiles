@@ -13,7 +13,7 @@ in
         lfs.enable = true;
         settings = {
           user.name = fullName;
-          # user.email = "you@example.com";
+          user.email = "contact@tbrowang.fr";
           init.defaultBranch = "main";
           pull.rebase = true;
           push.autoSetupRemote = true;
@@ -36,7 +36,7 @@ in
         enable = true;
         settings = {
           user.name = fullName;
-          # user.email = "you@example.com";
+          user.email = "contact@tbrowang.fr";
           ui.default-command = "log";
         };
       };

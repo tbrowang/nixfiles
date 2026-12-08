@@ -156,6 +156,9 @@ in
           Environment = [
             "PATH=${home}/.local/bin:/etc/profiles/per-user/${username}/bin:/run/current-system/sw/bin:/run/wrappers/bin"
           ];
+          # Optional, outside the Nix store: OP_SERVICE_ACCOUNT_TOKEN=… lets the
+          # secret CLI read 1Password without a desktop-app prompt per call.
+          EnvironmentFile = "-${home}/.config/dsh/secrets.env";
           Restart = "on-failure";
           RestartSec = 5;
         };

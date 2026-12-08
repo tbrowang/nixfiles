@@ -14,7 +14,9 @@ let
     "locale"
     "nvidia"
     "sound"
+    "tuyau"
     "remote-access"
+    "wireguard"
     "rebuild-authorization"
 
     # Desktop
@@ -26,9 +28,15 @@ let
     # Apps
     "browser"
     "media"
+    "roblox"
+    "easyeffects"
     "1password"
+    "secret"
     "sunshine"
     "remote-desktop"
+    "pen-dev"
+    "doop"
+    "autoclicker"
 
     # Development
     "shell"

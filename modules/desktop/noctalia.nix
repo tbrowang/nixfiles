@@ -22,11 +22,34 @@
             ];
             center = [ "clock" ];
             end = [
+              "ducking"
+              "vpn"
               "tray"
               "volume"
               "network"
               "caffeine"
             ];
+          };
+
+          # Music ducking toggle, from Vincent-HD/.nixfiles modules/noctalia. Left click
+          # toggles, right click forces it off; `easyeffects-ducking` (easyeffects.nix)
+          # updates the glyph, which Noctalia keeps in its state-dir settings.toml.
+          widget.ducking = {
+            type = "custom_button";
+            glyph = "music-down";
+            tooltip = "Duck music when someone talks";
+            actions = {
+              left = "exec ${config.home.profileDirectory}/bin/easyeffects-ducking toggle";
+              right = "exec ${config.home.profileDirectory}/bin/easyeffects-ducking off";
+            };
+          };
+
+          # Work VPN toggle (`vpn-toggle`, wireguard.nix); the script updates the glyph.
+          widget.vpn = {
+            type = "custom_button";
+            glyph = "shield-off";
+            tooltip = "Work VPN";
+            actions.left = "exec ${config.home.profileDirectory}/bin/vpn-toggle toggle";
           };
 
           shell = {
