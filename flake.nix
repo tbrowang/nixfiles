@@ -50,6 +50,12 @@
       url = "github:nix-community/nix-index-database";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # Declarative PipeWire patchbay (graph editor + CLI), as in Vincent-HD/.nixfiles.
+    tuyau = {
+      url = "github:Vincent-HD/tuyau";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =

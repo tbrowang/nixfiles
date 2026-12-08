@@ -415,7 +415,8 @@
         "nixpkgs": "nixpkgs",
         "noctalia": "noctalia",
         "pippin": "pippin",
-        "stylix": "stylix"
+        "stylix": "stylix",
+        "tuyau": "tuyau"
       }
     },
     "stylix": {
@@ -528,6 +529,26 @@
       "original": {
         "owner": "tinted-theming",
         "repo": "base16-zed",
+        "type": "github"
+      }
+    },
+    "tuyau": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795793819,
+        "narHash": "sha256-OQDZNbEK3kzfHEKgxgNhAKfGuK9N7NvjUTqLR54t3eI=",
+        "owner": "Vincent-HD",
+        "repo": "tuyau",
+        "rev": "fa60dba49b68499e68d30e9b19baa845c653deff",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Vincent-HD",
+        "repo": "tuyau",
         "type": "github"
       }
     },
