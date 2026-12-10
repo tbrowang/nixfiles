@@ -28,24 +28,34 @@ jobs:
           extra-conf: |
             extra-substituters = https://niri.cachix.org https://nix-community.cachix.org https://noctalia.cachix.org https://devenv.cachix.org
             extra-trusted-public-keys = niri.cachix.org-1:Wv0OmO7PsuocRKzfDoJ3mulSl7Z6oezYhGhR+3W2964= nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs= noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4= devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw=
+      # The runner cannot hold two full system closures at once (it ran out of
+      # disk), so record the old closure's package names, then garbage-collect
+      # it before building the updated system.
       - name: Build current system
-        run: nix build .#nixosConfigurations.desktop.config.system.build.toplevel -o old
+        run: |
+          nix build .#nixosConfigurations.desktop.config.system.build.toplevel -o old
+          nix path-info -r ./old | sed 's|^/nix/store/[^-]*-||' | sort -u > old.txt
+          rm old
+          nix-collect-garbage
       - name: Update inputs
         run: nix flake update
       - name: Build updated system
         run: |
           nix build .#nixosConfigurations.desktop.config.system.build.toplevel -o new  \
             --print-build-logs
+          nix path-info -r ./new | sed 's|^/nix/store/[^-]*-||' | sort -u > new.txt
       - name: Diff
         run: |
           {
             echo 'Automated `nix flake update`. The updated system builds.'
             echo
-            echo '```'
-            nix run nixpkgs#nvd -- diff ./old ./new
+            echo 'Store paths removed (-) and added (+):'
+            echo
+            echo '```diff'
+            diff old.txt new.txt | grep '^[<>]' | sed 's/^</-/; s/^>/+/' || true
             echo '```'
           } > pr-body.md
-          rm old new
+          rm new old.txt new.txt
       - uses: peter-evans/create-pull-request@v7
         with:
           branch: update-flake-inputs
