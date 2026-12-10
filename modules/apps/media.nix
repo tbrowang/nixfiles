@@ -38,6 +38,9 @@
         nautilus # file manager
         file-roller
         gnome-calculator
+        # Boosh'Industries Studio (twitch-bot): VOD fetch and range export.
+        ffmpeg # also provides ffprobe
+        yt-dlp
       ];
     };
 }
