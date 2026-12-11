@@ -12,6 +12,10 @@
       stylix = {
         enable = true;
         polarity = "dark";
+        # nixpkgs-unstable is already 27.05 while stylix master still declares
+        # 26.11, so the release check warns on every build. Re-enable once
+        # stylix bumps its release.
+        enableReleaseChecks = false;
         # Inlined from nixpkgs base16-schemes (catppuccin-mocha.yaml). Pointing at
         # the package makes Nix build it during evaluation (IFD), which breaks
         # `nix flake check --no-build` on a fresh store such as CI.
