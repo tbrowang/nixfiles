@@ -75,7 +75,7 @@
         };
 
       environment.systemPackages = with pkgs; [
-        nvtopPackages.nvidia
+        nvtop
         libva-utils
         vulkan-tools
         pciutils
