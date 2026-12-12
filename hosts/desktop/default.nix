@@ -47,6 +47,7 @@ let
     "ai"
     "agents"
     "dshfiles"
+    "notrecode"
   ];
 
   halves = ns: lib.concatMap (name: lib.optional (ns ? ${name}) ns.${name}) features;

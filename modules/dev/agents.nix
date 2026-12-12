@@ -30,6 +30,8 @@ in
         ".claude/CLAUDE.md".source = instructions;
         ".codex/AGENTS.md".source = instructions;
         ".dsh/AGENTS.md".source = instructions;
+        # NOTREcode reads global instructions from ~/.config/notrecode.
+        ".config/notrecode/AGENTS.md".source = instructions;
         ".claude/skills".source = link "${home}/.agents/skills";
       };
     };
