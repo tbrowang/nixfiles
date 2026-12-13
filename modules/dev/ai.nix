@@ -1,12 +1,12 @@
-# AI coding agents. nixpkgs-unstable tracks them closely; if you need the
-# release from today, install with `npm i -g` / `bun i -g` instead.
+# AI coding agents. nixpkgs-unstable tracks them closely; Codex comes from
+# OpenAI's release package because its newest models need a newer client.
 {
   flake.modules.homeManager.ai =
     { pkgs, ... }:
     {
-      home.packages = with pkgs; [
-        claude-code
-        codex
+      home.packages = [
+        pkgs.claude-code
+        (pkgs.callPackage ./_codex/package.nix { })
       ];
     };
 }
