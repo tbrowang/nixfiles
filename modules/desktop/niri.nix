@@ -77,6 +77,45 @@ in
         ++ args;
       };
       terminal = lib.getExe pkgs.ghostty;
+      # Select with niri's screenshot UI, then annotate in Satty. Enter copies,
+      # saves and closes; Escape closes. niri can't hand off to an editor, so
+      # wait for its ScreenshotCaptured event for our own temp path.
+      screenshot-edit = pkgs.writeShellApplication {
+        name = "screenshot-edit";
+        runtimeInputs = with pkgs; [
+          jq
+          niri
+          satty
+          wl-clipboard
+        ];
+        text = ''
+          shot="''${XDG_RUNTIME_DIR:-/tmp}/screenshot-edit-$$.png"
+          trap 'rm -f "$shot"' EXIT
+
+          # Listen before opening the UI so the event can't be missed. Escape in
+          # the UI sends no event, so give up after 5 minutes.
+          exec 3< <(timeout 300 niri msg --json event-stream)
+          listener=$!
+          niri msg action screenshot --path "$shot"
+
+          captured=
+          while read -r event <&3; do
+            if [[ $(jq -r '.ScreenshotCaptured.path // empty' <<<"$event") == "$shot" ]]; then
+              captured=1
+              break
+            fi
+          done
+          kill "$listener" 2>/dev/null || true
+          [[ -n $captured ]] || exit 0
+
+          satty --filename "$shot" \
+            --output-filename "$HOME/Pictures/Screenshots/%Y-%m-%d_%H-%M-%S.png" \
+            --copy-command wl-copy \
+            --initial-tool arrow \
+            --actions-on-enter save-to-clipboard,save-to-file,exit \
+            --actions-on-escape exit
+        '';
+      };
     in
     {
       programs.niri.settings = {
@@ -148,6 +187,10 @@ in
           # TopTracker's activity prompt opens tiled otherwise.
           {
             matches = [ { app-id = "^TopTracker$"; } ];
+            open-floating = true;
+          }
+          {
+            matches = [ { app-id = "^com\\.gabm\\.satty$"; } ];
             open-floating = true;
           }
         ];
@@ -247,7 +290,7 @@ in
           # Screenshots
           "Print".action.screenshot = [ ];
           "Mod+Print".action.screenshot-window = [ ];
-          "Mod+Shift+S".action.screenshot = [ ];
+          "Mod+Shift+S".action.spawn = lib.getExe screenshot-edit;
 
           # Media keys (go through Noctalia so the OSD shows)
           "XF86AudioRaiseVolume" = noctalia [ "volume-up" ] // {
