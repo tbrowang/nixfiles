@@ -142,7 +142,10 @@ _: {
         };
         Service = {
           Type = "simple";
-          WorkingDirectory = home;
+          # The project folder, not home: the file tools and project instructions
+          # load only when the server starts inside a project, and without them
+          # every thread with no JJ workspace fails on `workspace.root`.
+          WorkingDirectory = repo;
           ExecStart = "${notre}/bin/notre serve --host 127.0.0.1 --port ${port}";
           Environment = [
             "NO_COLOR=1"
