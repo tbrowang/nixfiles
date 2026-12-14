@@ -145,6 +145,11 @@ in
             matches = [ { app-id = "^com\\.saivert\\.pwvucontrol$"; } ];
             open-floating = true;
           }
+          # TopTracker's activity prompt opens tiled otherwise.
+          {
+            matches = [ { app-id = "^TopTracker$"; } ];
+            open-floating = true;
+          }
         ];
 
         binds = {
