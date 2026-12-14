@@ -100,6 +100,28 @@ in
               ACTION=="add", SUBSYSTEM=="net", DRIVERS=="igc", RUN+="${pkgs.ethtool}/bin/ethtool --set-eee $name eee off"
             '';
 
+            # Motherboard RGB off. The B550-E's Aura USB controller (0b05:18f3) forgets
+            # OpenRGB's setting on power loss, so apply it at every boot. Only the
+            # board is targeted, not the ROG monitor's own Aura device.
+            services.udev.packages = [ pkgs.openrgb ];
+            environment.systemPackages = [ pkgs.openrgb ];
+            systemd.services.motherboard-rgb-off = {
+              description = "Turn off motherboard RGB";
+              wantedBy = [ "multi-user.target" ];
+              after = [ "systemd-udev-settle.service" ];
+              serviceConfig.Type = "oneshot";
+              path = [
+                pkgs.openrgb
+                pkgs.gnugrep
+                pkgs.gnused
+              ];
+              script = ''
+                dev=$(openrgb --noautoconnect --list-devices | grep -m1 -E '^[0-9]+: .*B550' | sed 's/:.*//')
+                [ -n "$dev" ] || { echo "B550 Aura device not found"; exit 1; }
+                openrgb --noautoconnect --device "$dev" --mode off
+              '';
+            };
+
             # Debugging the first-boot freeze. Write logs to disk every second, so a
             # hard power-off doesn't lose them (default: every 5 minutes). Remove once stable.
             services.journald.settings.Journal.SyncIntervalSec = "1s";
