@@ -95,9 +95,193 @@ in
       };
     };
 
+  # The tray icon only opens TopTracker's menu, which shows no time. This adds a
+  # Noctalia bar widget: click starts/stops tracking, the label shows the
+  # session and today's totals.
   flake.modules.homeManager.toptracker =
-    { pkgs, ... }:
     {
-      home.packages = [ (mkToptracker pkgs) ];
+      pkgs,
+      lib,
+      ...
+    }:
+    let
+      toptracker = mkToptracker pkgs;
+
+      # `status` prints "<off|stopped|running> <session seconds> <today seconds>".
+      # `toggle` clicks the project item in the tray menu, the same as doing it
+      # by hand, or starts the app when it is not running.
+      toptracker-bar = pkgs.writeShellApplication {
+        name = "toptracker-bar";
+        runtimeInputs = with pkgs; [
+          coreutils
+          gnugrep
+          jq
+          procps
+          sqlite
+          systemd
+          util-linux
+          toptracker
+        ];
+        text = ''
+          data="$HOME/.local/share/TopTracker"
+
+          tray_menu() {
+            local item bus
+            item=$(busctl --user --json=short get-property org.kde.StatusNotifierWatcher \
+              /StatusNotifierWatcher org.kde.StatusNotifierWatcher RegisteredStatusNotifierItems \
+              | jq -r '.data[] | select(endswith("/top_tracker_app_indicator"))' | head -n1)
+            [ -n "$item" ] || return 1
+            bus=''${item%%/*}
+            echo "$bus" "$(busctl --user --json=short get-property "$bus" "/''${item#*/}" \
+              org.kde.StatusNotifierItem Menu | jq -r .data)"
+          }
+
+          status() {
+            local now state=off session=0 start=0 last midnight email today
+            now=$(date +%s)
+            if pgrep -x TopTracker >/dev/null; then
+              state=stopped
+              last=$(grep -E '\] Tracking (started|stopped) \(' "$data/application.log" | tail -n1 || true)
+              if [[ $last == *"Tracking started"* ]]; then
+                state=running
+                start=$(date -d "''${last:1:19}" +%s)
+                session=$((now - start))
+              fi
+            fi
+
+            # Finished activities of today; the running session is added from the
+            # log because its row's end time only moves once a minute.
+            midnight=$(date -d 'today 00:00' +%s)
+            today=0
+            if [ -f "$data/TopTracker.db" ]; then
+              db="file:$data/TopTracker.db?mode=ro"
+              email=$(sqlite3 "$db" 'select email from users order by logged desc limit 1' 2>/dev/null || true)
+              if [ -n "$email" ]; then
+                cut=$now
+                if [ "$state" = running ]; then cut=$start; fi
+                cut=$((cut * 1000 - 1000))
+                today=$(sqlite3 "$db" "select coalesce(sum(min(endTime, $now * 1000) - max(startTime, $midnight * 1000)), 0) / 1000
+                  from \"''${email}_activity\" where endTime > $midnight * 1000 and startTime < $cut" 2>/dev/null || echo 0)
+              fi
+            fi
+            echo "$state $session $((today + session))"
+          }
+
+          toggle() {
+            local menu bus path id
+            if ! menu=$(tray_menu); then
+              setsid -f toptracker >/dev/null 2>&1
+              return
+            fi
+            read -r bus path <<<"$menu"
+            # Prefer the project being tracked (its icon is no longer "play").
+            id=$(busctl --user --json=short call "$bus" "$path" com.canonical.dbusmenu GetLayout iias 0 -- -1 0 \
+              | jq '[.data[1][2][] | .data | select(.[1]["icon-name"])]
+                    | (map(select(.[1]["icon-name"].data != "gtk-media-play")) + .) | .[0][0]')
+            [ "$id" != null ] || { echo "toptracker-bar: no project in the tray menu" >&2; exit 1; }
+            busctl --user call "$bus" "$path" com.canonical.dbusmenu Event isvu "$id" clicked s "" 0
+          }
+
+          case "''${1:-}" in
+            status) status ;;
+            toggle) toggle ;;
+            *) echo "usage: toptracker-bar status|toggle" >&2; exit 2 ;;
+          esac
+        '';
+      };
+
+      # Served to Noctalia as a read-only `path` plugin source.
+      plugins = pkgs.linkFarm "noctalia-toptracker-plugin" {
+        "toptracker/plugin.toml" = pkgs.writeText "plugin.toml" ''
+          id         = "nixfiles/toptracker"
+          name       = "TopTracker"
+          version    = "1.0.0"
+          plugin_api = 3
+          author     = "nixfiles"
+
+          [[widget]]
+          id    = "timer"
+          entry = "widget.luau"
+        '';
+        "toptracker/widget.luau" = pkgs.writeText "widget.luau" ''
+          local bar = "${lib.getExe toptracker-bar}"
+          local busy = false
+
+          local function hm(seconds)
+            local minutes = math.floor(seconds / 60)
+            return string.format("%d:%02d", math.floor(minutes / 60), minutes % 60)
+          end
+
+          local function refresh()
+            if busy then return end
+            busy = true
+            noctalia.runAsync(bar .. " status", function(result)
+              busy = false
+              local state, session, today = string.match(result.stdout or "", "(%a+) (%d+) (%d+)")
+              if state == nil then
+                barWidget.setGlyph("clock-exclamation")
+                barWidget.setText("")
+                barWidget.setTooltip("TopTracker: status failed")
+                return
+              end
+              session, today = tonumber(session), tonumber(today)
+              if state == "running" then
+                barWidget.setGlyph("player-stop")
+                barWidget.setGlyphColor("primary")
+                barWidget.setText(hm(session) .. " · " .. hm(today))
+                barWidget.setTooltip({ { "Session", hm(session) }, { "Today", hm(today) }, { "Click", "stop tracking" } })
+              elseif state == "stopped" then
+                barWidget.setGlyph("player-play")
+                barWidget.setGlyphColor("on_surface")
+                barWidget.setText(hm(today))
+                barWidget.setTooltip({ { "Today", hm(today) }, { "Click", "start tracking" } })
+              else
+                barWidget.setGlyph("clock")
+                barWidget.setGlyphColor("on_surface")
+                barWidget.setText("")
+                barWidget.setTooltip({ { "Today", hm(today) }, { "Click", "open TopTracker" } })
+              end
+            end)
+          end
+
+          function update()
+            noctalia.setUpdateInterval(5000)
+            refresh()
+          end
+
+          function onClick()
+            noctalia.runAsync(bar .. " toggle", function(result)
+              if result.exitCode ~= 0 then
+                noctalia.notifyError("TopTracker", result.stderr)
+              end
+              busy = false
+              refresh()
+            end)
+          end
+        '';
+      };
+    in
+    {
+      home.packages = [
+        toptracker
+        toptracker-bar
+      ];
+
+      # Needs the noctalia feature.
+      programs.noctalia.settings = {
+        plugins = {
+          enabled = [ "nixfiles/toptracker" ];
+          source = [
+            {
+              name = "nixfiles";
+              kind = "path";
+              location = "${plugins}";
+              enabled = true;
+            }
+          ];
+        };
+        widget.toptracker.type = "nixfiles/toptracker:timer";
+        bar.main.end = lib.mkBefore [ "toptracker" ];
+      };
     };
 }
