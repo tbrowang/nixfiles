@@ -18,6 +18,7 @@ let
     "remote-access"
     "wireguard"
     "rebuild-authorization"
+    "memory"
 
     # Desktop
     "niri"
