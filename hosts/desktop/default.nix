@@ -35,6 +35,7 @@ let
     "sunshine"
     "remote-desktop"
     "pen-dev"
+    "toptracker"
     "doop"
     "autoclicker"
 
