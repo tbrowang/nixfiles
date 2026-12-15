@@ -72,7 +72,7 @@ in
         ./_hardware-configuration.nix
         inputs.home-manager.nixosModules.home-manager
         (
-          { pkgs, ... }:
+          { pkgs, config, ... }:
           {
             networking.hostName = "desktop";
             nixpkgs.hostPlatform = "x86_64-linux";
@@ -122,6 +122,54 @@ in
                 openrgb --noautoconnect --device "$dev" --mode off
               '';
             };
+
+            # GTX 1070 Founders Edition logo LED off. OpenRGB can't drive it; only the
+            # NVIDIA driver's GPULogoBrightness can, through NV-CONTROL, which Xwayland
+            # lacks. So start a throwaway headless Xorg on the card, set it, stop it.
+            # Runs before the login screen, and not on switch (no target wants it).
+            systemd.services.gpu-logo-off =
+              let
+                nvidia = config.hardware.nvidia.package;
+                xorgConf = pkgs.writeText "gpu-logo-xorg.conf" ''
+                  Section "Files"
+                    ModulePath "${nvidia.bin}/lib/xorg/modules"
+                    ModulePath "${nvidia}/lib/xorg/modules"
+                    ModulePath "${pkgs.xorg.xorgserver}/lib/xorg/modules"
+                  EndSection
+                  Section "ServerFlags"
+                    Option "AutoAddDevices" "false"
+                    Option "AutoAddGPU" "false"
+                  EndSection
+                  Section "Device"
+                    Identifier "gpu"
+                    Driver "nvidia"
+                    BusID "PCI:7:0:0"
+                    Option "AllowEmptyInitialConfiguration" "true"
+                    Option "UseDisplayDevice" "none"
+                  EndSection
+                  Section "Screen"
+                    Identifier "screen"
+                    Device "gpu"
+                  EndSection
+                '';
+              in
+              {
+                description = "Turn off GPU logo LED";
+                wantedBy = [ "display-manager.service" ];
+                before = [ "display-manager.service" ];
+                serviceConfig = {
+                  Type = "oneshot";
+                  TimeoutStartSec = 30;
+                };
+                script = ''
+                  ${pkgs.xorg.xorgserver}/bin/Xorg :99 -config ${xorgConf} -logfile /run/gpu-logo-xorg.log \
+                    -nolisten tcp -noreset -keeptty -novtswitch -sharevts &
+                  x=$!
+                  trap 'kill $x; wait $x || true' EXIT
+                  for _ in $(seq 50); do [ -S /tmp/.X11-unix/X99 ] && break; sleep 0.2; done
+                  ${nvidia.settings}/bin/nvidia-settings -c :99 -a GPULogoBrightness=0
+                '';
+              };
 
             # Debugging the first-boot freeze. Write logs to disk every second, so a
             # hard power-off doesn't lose them (default: every 5 minutes). Remove once stable.
