@@ -154,19 +154,17 @@ in
               esac
             fi
 
-            # Finished activities of today; the running session is added from the
-            # log because its row's end time only moves once a minute.
+            # The work log holds TopTracker's own total for the day per project,
+            # manual entries included. It is updated at start/stop, so the running
+            # session is added on top.
             midnight=$(date -d 'today 00:00' +%s)
             today=0
             if [ -f "$data/TopTracker.db" ]; then
               db="file:$data/TopTracker.db?mode=ro"
               email=$(sqlite3 "$db" 'select email from users order by logged desc limit 1' 2>/dev/null || true)
               if [ -n "$email" ]; then
-                cut=$now
-                if [ "$state" = running ]; then cut=$start; fi
-                cut=$((cut * 1000 - 1000))
-                today=$(sqlite3 "$db" "select coalesce(sum(min(endTime, $now * 1000) - max(startTime, $midnight * 1000)), 0) / 1000
-                  from \"''${email}_activity\" where endTime > $midnight * 1000 and startTime < $cut" 2>/dev/null || echo 0)
+                today=$(sqlite3 "$db" "select coalesce(sum(workedSeconds), 0)
+                  from \"''${email}_work_log\" where lastWorked >= $midnight" 2>/dev/null || echo 0)
               fi
             fi
             echo "$state $session $((today + session))"
