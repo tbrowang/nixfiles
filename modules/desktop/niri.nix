@@ -77,47 +77,58 @@ in
         ++ args;
       };
       terminal = lib.getExe pkgs.ghostty;
-      # Select with niri's screenshot UI, then annotate in Satty. Enter copies,
-      # saves and closes; Escape closes. niri can't hand off to an editor, so
-      # wait for its ScreenshotCaptured event for our own temp path.
-      screenshot-edit = pkgs.writeShellApplication {
-        name = "screenshot-edit";
+      # After any niri screenshot, show a notification with an Edit button;
+      # clicking it opens the file in Satty (Enter saves over it, copies and
+      # closes). Ignored notifications just expire, so nothing pops up uninvited.
+      screenshot-edit-prompt = pkgs.writeShellApplication {
+        name = "screenshot-edit-prompt";
         runtimeInputs = with pkgs; [
+          coreutils
           jq
+          libnotify
           niri
           satty
           wl-clipboard
         ];
         text = ''
-          shot="''${XDG_RUNTIME_DIR:-/tmp}/screenshot-edit-$$.png"
-          trap 'rm -f "$shot"' EXIT
+          prompt() {
+            local shot=$1 action
+            action=$(notify-send --app-name=Screenshot --icon="$shot" \
+              --expire-time=8000 --action=edit=Edit --wait \
+              "Screenshot saved" "$(basename "$shot")") || return 0
+            [[ $action == edit ]] || return 0
+            satty --filename "$shot" \
+              --output-filename "$shot" \
+              --copy-command wl-copy \
+              --initial-tool arrow \
+              --actions-on-enter save-to-clipboard,save-to-file,exit \
+              --actions-on-escape exit
+          }
 
-          # Listen before opening the UI so the event can't be missed. Escape in
-          # the UI sends no event, so give up after 5 minutes.
-          exec 3< <(timeout 300 niri msg --json event-stream)
-          listener=$!
-          niri msg action screenshot --path "$shot"
-
-          captured=
-          while read -r event <&3; do
-            if [[ $(jq -r '.ScreenshotCaptured.path // empty' <<<"$event") == "$shot" ]]; then
-              captured=1
-              break
-            fi
-          done
-          kill "$listener" 2>/dev/null || true
-          [[ -n $captured ]] || exit 0
-
-          satty --filename "$shot" \
-            --output-filename "$HOME/Pictures/Screenshots/%Y-%m-%d_%H-%M-%S.png" \
-            --copy-command wl-copy \
-            --initial-tool arrow \
-            --actions-on-enter save-to-clipboard,save-to-file,exit \
-            --actions-on-escape exit
+          # path is null when a shot only went to the clipboard; skip those.
+          niri msg --json event-stream \
+            | jq --unbuffered -r '.ScreenshotCaptured.path // empty' \
+            | while read -r shot; do
+                prompt "$shot" &
+              done
         '';
       };
     in
     {
+      systemd.user.services.screenshot-edit-prompt = {
+        Unit = {
+          Description = "Offer to edit niri screenshots in Satty";
+          PartOf = [ "graphical-session.target" ];
+          After = [ "graphical-session.target" ];
+        };
+        Service = {
+          ExecStart = lib.getExe screenshot-edit-prompt;
+          Restart = "on-failure";
+          RestartSec = 2;
+        };
+        Install.WantedBy = [ "graphical-session.target" ];
+      };
+
       programs.niri.settings = {
         prefer-no-csd = true;
         hotkey-overlay.skip-at-startup = true;
@@ -290,7 +301,7 @@ in
           # Screenshots
           "Print".action.screenshot = [ ];
           "Mod+Print".action.screenshot-window = [ ];
-          "Mod+Shift+S".action.spawn = lib.getExe screenshot-edit;
+          "Mod+Shift+S".action.screenshot = [ ];
 
           # Media keys (go through Noctalia so the OSD shows)
           "XF86AudioRaiseVolume" = noctalia [ "volume-up" ] // {
