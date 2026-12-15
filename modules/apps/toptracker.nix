@@ -107,7 +107,7 @@ in
     let
       toptracker = mkToptracker pkgs;
 
-      # `status` prints "<off|stopped|running> <session seconds> <today seconds>".
+      # `status` prints "<off|stopped|idle|running> <session seconds> <today seconds>".
       # `toggle` clicks the project item in the tray menu, the same as doing it
       # by hand, or starts the app when it is not running.
       toptracker-bar = pkgs.writeShellApplication {
@@ -141,12 +141,17 @@ in
             now=$(date +%s)
             if pgrep -x TopTracker >/dev/null; then
               state=stopped
-              last=$(grep -E '\] Tracking (started|stopped) \(' "$data/application.log" | tail -n1 || true)
-              if [[ $last == *"Tracking started"* ]]; then
-                state=running
-                start=$(date -d "''${last:1:19}" +%s)
-                session=$((now - start))
-              fi
+              # "Tracking <started|resumed|suspended|stopped> (project id: …)".
+              # After the idle timeout TopTracker logs "suspended", not "stopped".
+              last=$(grep -E '\] Tracking [a-z]+ \(project id' "$data/application.log" | tail -n1 || true)
+              case $last in
+                *"Tracking started"* | *"Tracking resumed"*)
+                  state=running
+                  start=$(date -d "''${last:1:19}" +%s)
+                  session=$((now - start))
+                  ;;
+                *"Tracking suspended"*) state=idle ;;
+              esac
             fi
 
             # Finished activities of today; the running session is added from the
@@ -206,6 +211,7 @@ in
         "toptracker/widget.luau" = pkgs.writeText "widget.luau" ''
           local bar = "${lib.getExe toptracker-bar}"
           local busy = false
+          local previous = nil
 
           local function hm(seconds)
             local minutes = math.floor(seconds / 60)
@@ -225,11 +231,20 @@ in
                 return
               end
               session, today = tonumber(session), tonumber(today)
+              if state == "idle" and previous == "running" then
+                noctalia.notifyError("TopTracker paused", "No input for the idle timeout. Time is not tracked until you start again.")
+              end
+              previous = state
               if state == "running" then
                 barWidget.setGlyph("player-stop")
                 barWidget.setGlyphColor("primary")
                 barWidget.setText(hm(session) .. " · " .. hm(today))
                 barWidget.setTooltip({ { "Session", hm(session) }, { "Today", hm(today) }, { "Click", "stop tracking" } })
+              elseif state == "idle" then
+                barWidget.setGlyph("player-pause")
+                barWidget.setGlyphColor("error")
+                barWidget.setText("idle · " .. hm(today))
+                barWidget.setTooltip({ { "Paused", "no input for the idle timeout" }, { "Today", hm(today) }, { "Click", "start tracking" } })
               elseif state == "stopped" then
                 barWidget.setGlyph("player-play")
                 barWidget.setGlyphColor("on_surface")
