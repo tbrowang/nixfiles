@@ -77,9 +77,9 @@ in
         ++ args;
       };
       terminal = lib.getExe pkgs.ghostty;
-      # After any niri screenshot, show a notification with an Edit button;
-      # clicking it opens the file in Satty (Enter saves over it, copies and
-      # closes). Ignored notifications just expire, so nothing pops up uninvited.
+      # After any niri screenshot, show a preview toast in place of niri's own
+      # (hidden in noctalia.nix); clicking it opens the file in Satty (Enter
+      # saves over it, copies and closes). Ignored toasts just expire.
       screenshot-edit-prompt = pkgs.writeShellApplication {
         name = "screenshot-edit-prompt";
         runtimeInputs = with pkgs; [
@@ -93,10 +93,12 @@ in
         text = ''
           prompt() {
             local shot=$1 action
-            action=$(notify-send --app-name=Screenshot --icon="$shot" \
-              --expire-time=8000 --action=edit=Edit --wait \
-              "Screenshot saved" "$(basename "$shot")") || return 0
-            [[ $action == edit ]] || return 0
+            # "default" is the click-anywhere action, so no button is drawn.
+            action=$(notify-send --app-name=Screenshot \
+              --hint=string:image-path:"$shot" \
+              --expire-time=6000 --action=default=Edit --wait \
+              "Screenshot captured" "Copied · click to edit") || return 0
+            [[ $action == default ]] || return 0
             satty --filename "$shot" \
               --output-filename "$shot" \
               --copy-command wl-copy \

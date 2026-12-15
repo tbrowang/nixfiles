@@ -65,6 +65,20 @@
             builtin = lib.mkDefault "Catppuccin";
           };
 
+          # niri's own screenshot toast; the clickable one from
+          # screenshot-edit-prompt (niri.nix) replaces it.
+          notification = {
+            filter_order = [ "niri-screenshot" ];
+            filter.niri-screenshot = {
+              enabled = true;
+              match = "niri";
+              match_content = "^Screenshot captured$";
+              show_toast = false;
+              save_history = false;
+              play_sound = false;
+            };
+          };
+
           dock.enabled = false;
           desktop_widgets.enabled = false;
           weather.enabled = true;
