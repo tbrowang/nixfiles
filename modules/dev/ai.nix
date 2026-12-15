@@ -7,6 +7,7 @@
       home.packages = [
         pkgs.claude-code
         (pkgs.callPackage ./_codex/package.nix { })
+        pkgs.opencode
       ];
     };
 }
