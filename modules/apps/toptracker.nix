@@ -185,10 +185,25 @@ in
             busctl --user call "$bus" "$path" com.canonical.dbusmenu Event isvu "$id" clicked s "" 0
           }
 
+          # Toptal's server closes an activity once it reaches 8 hours, and the
+          # app then stops tracking. Stopping and starting again opens a new
+          # activity before that happens.
+          restart() {
+            local _
+            [ "$(status | cut -d' ' -f1)" = running ] || return 0
+            toggle
+            for _ in $(seq 20); do
+              [ "$(status | cut -d' ' -f1)" = running ] || break
+              sleep 0.5
+            done
+            toggle
+          }
+
           case "''${1:-}" in
             status) status ;;
             toggle) toggle ;;
-            *) echo "usage: toptracker-bar status|toggle" >&2; exit 2 ;;
+            restart) restart ;;
+            *) echo "usage: toptracker-bar status|toggle|restart" >&2; exit 2 ;;
           esac
         '';
       };
@@ -210,6 +225,8 @@ in
           local bar = "${lib.getExe toptracker-bar}"
           local busy = false
           local previous = nil
+          -- Restart a session at 7:55, before the server closes it at 8:00.
+          local maxSession = 7 * 3600 + 55 * 60
 
           local function hm(seconds)
             local minutes = math.floor(seconds / 60)
@@ -233,6 +250,15 @@ in
                 noctalia.notifyError("TopTracker paused", "No input for the idle timeout. Time is not tracked until you start again.")
               end
               previous = state
+              if state == "running" and session >= maxSession then
+                busy = true
+                noctalia.runAsync(bar .. " restart", function(r)
+                  if r.exitCode ~= 0 then
+                    noctalia.notifyError("TopTracker restart failed", r.stderr)
+                  end
+                  busy = false
+                end)
+              end
               if state == "running" then
                 barWidget.setGlyph("player-stop")
                 barWidget.setGlyphColor("primary")
