@@ -43,7 +43,7 @@ in
 
       home.packages = with pkgs; [
         # runtimes
-        nodejs_22
+        nodejs_24
         pnpm
         bun
         python3
