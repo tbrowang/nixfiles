@@ -56,6 +56,11 @@
       url = "github:Vincent-HD/tuyau";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # Claude Code + Codex, updated daily (nixpkgs lags days to weeks).
+    # No `follows`: its README says to keep its own pinned nixpkgs so
+    # cache.numtide.com hits (see modules/system/nix.nix).
+    llm-agents.url = "github:numtide/llm-agents.nix";
   };
 
   outputs =
