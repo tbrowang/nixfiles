@@ -27,11 +27,13 @@
           ];
           node = [
             {
+              # Discord Phoenix (discord-phoenix.nix). Its mic stream shares the
+              # application name, so match the playback node only.
               match = {
-                application = "equibop";
+                name = "discord-playback";
                 media-class = "Stream/Output/Audio";
               };
-              alias = "Discord";
+              alias = "Discord playback";
             }
           ];
           link = [
@@ -40,7 +42,9 @@
               to = "@default-sink@";
             }
             {
-              from = "Discord";
+              # Not plain "Discord": that also matches Phoenix's mic stream by
+              # application name and plays your own voice back to you.
+              from = "Discord playback";
               to = "communication_sink";
               exclusive = true; # drop the default-sink link WirePlumber makes
             }

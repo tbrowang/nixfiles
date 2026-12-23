@@ -1,4 +1,4 @@
-# OBS (NVENC), Spotify, Discord, video/image viewers.
+# OBS (NVENC), Spotify, video/image viewers. Discord is in discord-phoenix.nix.
 {
   flake.modules.nixos.media =
     { pkgs, ... }:
@@ -20,10 +20,6 @@
   flake.modules.homeManager.media =
     { pkgs, ... }:
     {
-      # Discord: Equibop (Vesktop fork with Equicord plugins), as in Vincent-HD/.nixfiles.
-      # Wayland screen share works; hardware decode goes through VA-API (nvidia.nix).
-      programs.equibop.enable = true;
-
       programs.mpv = {
         enable = true;
         config = {

@@ -29,6 +29,7 @@ let
     # Apps
     "browser"
     "media"
+    "discord-phoenix"
     "roblox"
     "easyeffects"
     "1password"
