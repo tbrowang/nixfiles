@@ -20,6 +20,17 @@ _: {
       repo = "${home}/NOTREcode";
       live = "${home}/dev/notrecode-live";
       port = "7340";
+      relayPort = "8787";
+      relayHttpsPort = "8446";
+      pairPagePort = "8788";
+      pairPageHttpsPort = "8447";
+
+      # The standalone relay from the live checkout, on the Node it pins.
+      relay = pkgs.writeShellScriptBin "notrecode-relay" ''
+        set -u
+        version="$(tr -d '[:space:]v' < "${live}/.node-version")"
+        exec "${home}/.local/share/fnm/node-versions/v$version/installation/bin/node" "${live}/plugins/relay/src/node.ts"
+      '';
 
       # Not writeShellApplication: it must exec the checkout's Node with the
       # caller's PATH untouched, so children see the same tools as the shell.
@@ -161,6 +172,51 @@ _: {
           # must not kill the process supervisor living in this cgroup.
           NotifyAccess = "all";
           KillMode = "process";
+        };
+        Install.WantedBy = [ "default.target" ];
+      };
+
+      # The end-to-end encrypted relay phones pair through (`notre pair`). It only
+      # forwards ciphertext. Reached over the tailnet, set up once by hand:
+      #   tailscale serve --bg --https=${relayHttpsPort} http://127.0.0.1:${relayPort}
+      #   notre config set relay.url wss://<machine>.<tailnet>.ts.net:${relayHttpsPort}
+      #   relay.appUrl: see notrecode-pair-page below.
+      systemd.user.services.notrecode-relay = {
+        Unit = {
+          Description = "NOTREcode relay (127.0.0.1:${relayPort})";
+          After = [ "network-online.target" ];
+          ConditionPathExists = "${live}/node_modules";
+        };
+        Service = {
+          Type = "simple";
+          WorkingDirectory = live;
+          ExecStart = "${relay}/bin/notrecode-relay";
+          Environment = [
+            "NO_COLOR=1"
+            "NOTRECODE_RELAY_HOST=127.0.0.1"
+            "NOTRECODE_RELAY_PORT=${relayPort}"
+          ];
+          Restart = "on-failure";
+          RestartSec = 5;
+        };
+        Install.WantedBy = [ "default.target" ];
+      };
+
+      # The page a pairing link opens (relay.appUrl): the static web build, no
+      # sign-in in front of it, since it reaches the installation through the
+      # relay. `notre serve` itself asks a new browser to request access first.
+      #   tailscale serve --bg --https=${pairPageHttpsPort} http://127.0.0.1:${pairPagePort}
+      #   notre config set relay.appUrl https://<machine>.<tailnet>.ts.net:${pairPageHttpsPort}/
+      systemd.user.services.notrecode-pair-page = {
+        Unit = {
+          Description = "NOTREcode pairing page (static web build on 127.0.0.1:${pairPagePort})";
+          ConditionPathExists = "${live}/apps/web/dist";
+        };
+        Service = {
+          Type = "simple";
+          ExecStart = "${pkgs.python3}/bin/python3 -m http.server ${pairPagePort} --bind 127.0.0.1 --directory ${live}/apps/web/dist";
+          Restart = "on-failure";
+          RestartSec = 5;
         };
         Install.WantedBy = [ "default.target" ];
       };
